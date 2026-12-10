@@ -2,13 +2,13 @@
 
 Файл для продолжения работы с другой машины или в новой сессии Claude Code. Обновляй его в конце рабочей сессии. План задач: `superpowers/plans/2026-11-16-server-implementation.md`. Jira: проект MLT, эпик MLT-1, задача Sn = MLT-(n+2) (S0 = MLT-2 … S15 = MLT-17).
 
-## Где остановились (2026-11-22)
+## Где остановились (2026-11-27)
 
 | Задача | Статус |
 |---|---|
 | S0 Окружение (MLT-2) | Готово по факту. Статус в Jira не переведён. |
 | S1 Каркас, конфиг, ошибки, `/health` (MLT-3) | Готово, закоммичено. Статус в Jira не переведён. |
-| S2 Схема БД, Prisma, seed (MLT-4) | В процессе: **схема целиком написана** (слои 1-5), проходит `npx prisma validate`, `prisma generate` и `tsc --noEmit`. Миграции `init` ещё нет, не закоммичено. |
+| S2 Схема БД, Prisma, seed (MLT-4) | Готово по факту: схема (слои 1-5), миграция `init`, `PrismaService` + `inTx`, e2e-окружение с `resetDb()`, seed справочников. `npm run test:e2e` проходит. Статус в Jira не переведён. |
 
 **Схема (`server/prisma/schema.prisma`):**
 
@@ -18,9 +18,11 @@
 4. Вложения: `Allocation` (товар или услуга), `AllocationLine`.
 5. Служебные: `AuditLog`, `SyncLog`, `Setting`, `Expense`, `RefreshToken`, `Attachment`, `IdempotencyKey`.
 
-**Миграция `init` создана и применена к `mlt`** (2026-11-23, `server/prisma/migrations/20261123093838_init`). В конец `migration.sql` вручную дописаны CHECK-ограничения (`Batch`, `Purchase`, `PurchaseItem`, `Allocation`, `AllocationLine`, `Expense`, `Attachment`), в базе подтверждены через `pg_constraint`. Файл миграции после применения не править: Prisma сверяет контрольную сумму, изменения только новыми миграциями. К `mlt_test` миграция ещё не применена (`npx prisma migrate deploy` с `DATABASE_URL` на `mlt_test`).
+**Миграция `init` создана и применена к `mlt`** (2026-11-23, `server/prisma/migrations/20261123093838_init`). В конец `migration.sql` вручную дописаны CHECK-ограничения (`Batch`, `Purchase`, `PurchaseItem`, `Allocation`, `AllocationLine`, `Expense`, `Attachment`), в базе подтверждены через `pg_constraint`. Файл миграции после применения не править: Prisma сверяет контрольную сумму, изменения только новыми миграциями. К `mlt_test` миграция применена: `npx prisma migrate reset --force --config prisma7.config.ts` с `DATABASE_URL`, указывающей на `mlt_test` (сбрасывает базу, применяет миграции и запускает seed).
 
-**Следующий шаг:** `PrismaService` + `inTx`, `resetDb()` для тестов, `schema.e2e-spec.ts` (проверить, что CHECK отклоняют плохие данные), seed (включая `StatusMapping` по реальной выгрузке RO App).
+**Seed:** `Counter` (`purchase`), 15 реальных статусов RO App в `StatusMapping`, 3 типа заявок (`329992` Платне, `329993` Гарантійне, `329994` Виїзне). У девяти статусов `local = NULL`: маппинг пока не придуман, решить до синхронизации с RO App.
+
+**Следующий шаг:** следующая задача по плану (S3), затем авторизация (JWT + refresh-токен).
 
 Закрыто: номер закупки `З-00001` (минимум 5 цифр, дальше растёт, сортировать списки по `date`, а не по `number`). Счётчик `Counter` с ключом `purchase`, увеличение в транзакции создания закупки. `Category.kind` остаётся `product | service`.
 
