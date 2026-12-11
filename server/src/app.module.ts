@@ -6,6 +6,8 @@ import { validateEnv } from './config/env.js';
 import { PrismaModule } from './modules/prisma/prisma.module.js';
 import { AuditModule } from './common/audit/audit.module.js';
 import { CounterModule } from './common/counter/counter.module.js';
+import { AuthModule } from './auth/auth.module.js';
+import { UsersModule } from './modules/users/users.module.js';
 
 @Module({
   imports: [
@@ -14,6 +16,8 @@ import { CounterModule } from './common/counter/counter.module.js';
     PrismaModule,
     AuditModule,
     CounterModule,
+    AuthModule,
+    UsersModule,
   ],
   controllers: [],
   providers: [],

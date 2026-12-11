@@ -2,6 +2,7 @@ export type Env = {
   DATABASE_URL: string;
   JWT_SECRET: string;
   JWT_EXPIRES_IN: string;
+  JWT_REFRESH_EXPIRES_IN: string;
   PORT: number;
   CORS_ORIGIN: string;
 };
@@ -30,6 +31,7 @@ export function validateEnv(raw: Record<string, unknown>): Env {
   };
 
   const JWT_EXPIRES_IN = optional('JWT_EXPIRES_IN', '8h');
+  const JWT_REFRESH_EXPIRES_IN = optional('JWT_REFRESH_EXPIRES_IN', '744h');
   const CORS_ORIGIN = optional('CORS_ORIGIN', 'http://localhost:5173');
   const PORT = Number(raw.PORT ?? 3000);
   if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
@@ -40,5 +42,12 @@ export function validateEnv(raw: Record<string, unknown>): Env {
     throw new Error(`Invalid environment:\n- ${errors.join('\n- ')}`);
   }
 
-  return { DATABASE_URL, JWT_SECRET, JWT_EXPIRES_IN, PORT, CORS_ORIGIN };
+  return {
+    DATABASE_URL,
+    JWT_SECRET,
+    JWT_EXPIRES_IN,
+    JWT_REFRESH_EXPIRES_IN,
+    PORT,
+    CORS_ORIGIN,
+  };
 }
