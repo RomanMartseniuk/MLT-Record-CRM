@@ -20,7 +20,7 @@ Docs are in Russian, the UI is Ukrainian. If a requirement is unclear, ask the d
 
 ## How to work in this repo
 
-- **The developer writes the server himself.** Default to planning, explaining, reviewing and answering questions for `server/`. Write server code only when asked, and then in small, reviewable pieces following `docs/03-backend-plan.md`.
+- **The server is developed jointly, as pair work between the developer and Claude** (since 2026-12-24). Write server code directly, plan and review together, in small, reviewable pieces following `docs/03-backend-plan.md`. Ask the developer when a requirement is unclear.
 - Client changes are fine to implement directly, but follow the client rules below.
 - Keep `docs/` current: when a decision changes, update `docs/02-spec.md` (add a line to its changelog) and the other docs it affects.
 
