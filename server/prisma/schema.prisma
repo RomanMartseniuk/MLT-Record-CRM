@@ -79,6 +79,8 @@ model Link {
   @@index([productId])
 }
 
+// Email is also unique regardless of case: index "User_email_lower_key" on lower(email).
+// Prisma cannot describe expression indexes, so it exists only in the migration SQL.
 model User {
   id               String   @id @default(uuid())
   roAppId          String?  @unique

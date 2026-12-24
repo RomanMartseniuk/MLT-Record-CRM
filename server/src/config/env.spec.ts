@@ -25,6 +25,13 @@ describe('validateEnv', () => {
     ).toBe('24h');
   });
 
+  it.each(['JWT_EXPIRES_IN', 'JWT_REFRESH_EXPIRES_IN'])(
+    'throws when %s is not a duration with a unit',
+    (name) => {
+      expect(() => validateEnv({ ...valid, [name]: '744' })).toThrow(name);
+    },
+  );
+
   it('converts PORT from string to number', () => {
     expect(validateEnv({ ...valid, PORT: '4000' }).PORT).toBe(4000);
   });

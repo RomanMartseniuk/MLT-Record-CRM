@@ -26,3 +26,19 @@ export interface User {
   roAppName?: string;
   roAppId?: string;
 }
+
+/** Вошедший пользователь и его действующие права (роль плюс индивидуальные). */
+export interface Session {
+  user: User;
+  permissions: Permission[];
+}
+
+/** Ответ на вход и на обновление токена. */
+export interface AuthTokens {
+  accessToken: string;
+  refreshToken: string;
+}
+
+export interface LoginResult extends AuthTokens {
+  session: Session;
+}
