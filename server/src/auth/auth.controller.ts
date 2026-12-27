@@ -1,8 +1,15 @@
 import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
-import type { LoginResult, Session, User } from '../contract/index.js';
+import type {
+  AuthTokens,
+  LoginResult,
+  Session,
+  User,
+} from '../contract/index.js';
 import { AuthService } from './auth.service.js';
 import { CurrentUser } from './current-user.decorator.js';
+import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { LoginDto } from './dto/login.dto.js';
+import { RefreshDto } from './dto/refresh.dto.js';
 import { Public } from './public.decorator.js';
 
 // Sign-in, sign-out and the current session. Routes are closed by JwtGuard
@@ -27,17 +34,32 @@ export class AuthController {
     return this.authService.login(dto.email, dto.password);
   }
 
-  // TODO (step 6): revoke the refresh token.
+  // 204: done, and there is nothing to return.
   @Post('logout')
-  logout() {}
+  @HttpCode(204)
+  logout(@CurrentUser() user: User, @Body() dto: RefreshDto): Promise<void> {
+    return this.authService.logout(user, dto.refreshToken);
+  }
 
-  // TODO (step 6): check the old password, revoke the other sessions.
   @Post('change-password')
-  changePassword() {}
+  @HttpCode(204)
+  changePassword(
+    @CurrentUser() user: User,
+    @Body() dto: ChangePasswordDto,
+  ): Promise<void> {
+    return this.authService.changePassword(
+      user,
+      dto.oldPassword,
+      dto.newPassword,
+      dto.refreshToken,
+    );
+  }
 
   // Public: called when the access token has already expired.
-  // TODO (step 5): rotate the refresh token.
   @Public()
   @Post('refresh')
-  refreshToken() {}
+  @HttpCode(200)
+  refresh(@Body() dto: RefreshDto): Promise<AuthTokens> {
+    return this.authService.refresh(dto.refreshToken);
+  }
 }

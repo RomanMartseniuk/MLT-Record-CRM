@@ -347,6 +347,44 @@ describe('users (e2e)', () => {
         .expect(204);
     });
 
+    it('a non-admin with users.manage cannot promote themselves', async () => {
+      const lead = await createUser(prisma, {
+        email: 'lead@example.com',
+        extraPermissions: ['users.manage'],
+      });
+      const { accessToken } = await login(app, 'lead@example.com');
+
+      const res = await http()
+        .patch(`${API}/users/${lead.id}`)
+        .set(bearer(accessToken))
+        .send({ role: 'admin' });
+
+      expect(res.status).toBe(422);
+    });
+
+    it('writes no audit entry when nothing changes', async () => {
+      const user = await createUser(prisma, { email: 'ivan@example.com' });
+
+      await http()
+        .patch(`${API}/users/${user.id}`)
+        .set(bearer(adminToken))
+        .send({ role: 'executor', blocked: false })
+        .expect(204);
+
+      expect(await prisma.auditLog.count()).toBe(0);
+    });
+
+    it('rejects null with 400 instead of failing in the database', async () => {
+      const user = await createUser(prisma, { email: 'ivan@example.com' });
+
+      const res = await http()
+        .patch(`${API}/users/${user.id}`)
+        .set(bearer(adminToken))
+        .send({ role: null });
+
+      expect(res.status).toBe(400);
+    });
+
     it('answers 422 for an unknown user', async () => {
       const res = await http()
         .patch(`${API}/users/00000000-0000-4000-8000-000000000000`)

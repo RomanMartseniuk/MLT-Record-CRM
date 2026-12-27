@@ -12,7 +12,7 @@ describe('validateEnv', () => {
 
     expect(env.DATABASE_URL).toBe(valid.DATABASE_URL);
     expect(env.JWT_SECRET).toBe(valid.JWT_SECRET);
-    expect(env.JWT_EXPIRES_IN).toBe('8h');
+    expect(env.JWT_EXPIRES_IN).toBe('15m');
     expect(env.JWT_REFRESH_EXPIRES_IN).toBe('744h');
     expect(env.PORT).toBe(3000);
     expect(env.CORS_ORIGIN).toBe('http://localhost:5173');

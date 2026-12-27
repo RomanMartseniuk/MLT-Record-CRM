@@ -335,6 +335,40 @@ describe('auth (e2e)', () => {
       expect(active).toBe(0);
     });
 
+    it('a replay ends only that session, other devices stay signed in', async () => {
+      await createUser(prisma, { email: 'ivan@example.com' });
+      const phone = await login(app, 'ivan@example.com');
+      const laptop = await login(app, 'ivan@example.com');
+      const refresh = (refreshToken: string) =>
+        http().post(`${API}/auth/refresh`).send({ refreshToken });
+
+      // The phone rotates twice, then its very first token is replayed.
+      const second = await refresh(phone.refreshToken).expect(200);
+      const third = await refresh(second.body.refreshToken).expect(200);
+      await refresh(phone.refreshToken).expect(401);
+
+      await refresh(third.body.refreshToken).expect(401);
+      await refresh(laptop.refreshToken).expect(200);
+    });
+
+    it('lets only one of two parallel requests use the same token', async () => {
+      await createUser(prisma, { email: 'ivan@example.com' });
+      const { refreshToken } = await login(app, 'ivan@example.com');
+      const refresh = () =>
+        http().post(`${API}/auth/refresh`).send({ refreshToken });
+
+      const results = await Promise.all([refresh(), refresh()]);
+
+      expect(results.map((r) => r.status)).toEqual(
+        expect.arrayContaining([200, 401]),
+      );
+      // The loser counts as a replay, so the session is over.
+      const active = await prisma.refreshToken.count({
+        where: { revokedAt: null },
+      });
+      expect(active).toBe(0);
+    });
+
     it('rejects an unknown token with 401', async () => {
       const res = await http()
         .post(`${API}/auth/refresh`)
@@ -414,9 +448,79 @@ describe('auth (e2e)', () => {
         .send({ refreshToken: 'x' });
       expect(res.status).toBe(401);
     });
+
+    it('ignores a token that belongs to another user', async () => {
+      await createUser(prisma, { email: 'ivan@example.com' });
+      await createUser(prisma, { email: 'olha@example.com' });
+      const ivan = await login(app, 'ivan@example.com');
+      const olha = await login(app, 'olha@example.com');
+
+      await http()
+        .post(`${API}/auth/logout`)
+        .set(bearer(ivan.accessToken))
+        .send({ refreshToken: olha.refreshToken })
+        .expect(204);
+
+      await http()
+        .post(`${API}/auth/refresh`)
+        .send({ refreshToken: olha.refreshToken })
+        .expect(200);
+    });
   });
 
   describe('POST /auth/change-password', () => {
+    it('ends every session when no refresh token is sent', async () => {
+      await createUser(prisma, { email: 'ivan@example.com' });
+      const { accessToken } = await login(app, 'ivan@example.com');
+      await login(app, 'ivan@example.com');
+
+      await http()
+        .post(`${API}/auth/change-password`)
+        .set(bearer(accessToken))
+        .send({ oldPassword: DEFAULT_PASSWORD, newPassword: 'New-pass-123' })
+        .expect(204);
+
+      const active = await prisma.refreshToken.count({
+        where: { revokedAt: null },
+      });
+      expect(active).toBe(0);
+    });
+
+    it('writes an audit entry without either password', async () => {
+      const user = await createUser(prisma, { email: 'ivan@example.com' });
+      const { accessToken } = await login(app, 'ivan@example.com');
+
+      await http()
+        .post(`${API}/auth/change-password`)
+        .set(bearer(accessToken))
+        .send({ oldPassword: DEFAULT_PASSWORD, newPassword: 'New-pass-123' })
+        .expect(204);
+
+      const rows = await prisma.auditLog.findMany();
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({
+        action: 'user.update',
+        userId: user.id,
+        objectId: user.id,
+      });
+      const text = JSON.stringify(rows[0]);
+      expect(text).not.toContain(DEFAULT_PASSWORD);
+      expect(text).not.toContain('New-pass-123');
+    });
+
+    it('rejects a password longer than the 72 bytes bcrypt can use', async () => {
+      await createUser(prisma, { email: 'ivan@example.com' });
+      const { accessToken } = await login(app, 'ivan@example.com');
+
+      // 40 characters, but 80 bytes.
+      const res = await http()
+        .post(`${API}/auth/change-password`)
+        .set(bearer(accessToken))
+        .send({ oldPassword: DEFAULT_PASSWORD, newPassword: 'ї'.repeat(40) });
+
+      expect(res.status).toBe(400);
+    });
+
     it('changes the password: old one stops working, new one works', async () => {
       await createUser(prisma, { email: 'ivan@example.com' });
       const { accessToken } = await login(app, 'ivan@example.com');

@@ -47,7 +47,7 @@ export function validateEnv(raw: Record<string, unknown>): Env {
     return value;
   };
 
-  const JWT_EXPIRES_IN = duration('JWT_EXPIRES_IN', '8h');
+  const JWT_EXPIRES_IN = duration('JWT_EXPIRES_IN', '15m');
   const JWT_REFRESH_EXPIRES_IN = duration('JWT_REFRESH_EXPIRES_IN', '744h');
   const CORS_ORIGIN = optional('CORS_ORIGIN', 'http://localhost:5173');
   const PORT = Number(raw.PORT ?? 3000);

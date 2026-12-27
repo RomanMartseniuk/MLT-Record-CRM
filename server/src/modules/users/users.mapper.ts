@@ -13,6 +13,14 @@ const roleMap: Record<Role, UserRole> = {
   EXECUTOR: 'executor',
 };
 
+// The opposite direction, for writing to the database.
+const dbRoleMap: Record<UserRole, Role> = {
+  admin: 'ADMIN',
+  executor: 'EXECUTOR',
+};
+
+export const toDbRole = (role: UserRole): Role => dbRoleMap[role];
+
 const toContractRole = (role: Role): UserRole => {
   const contractRole = roleMap[role];
 

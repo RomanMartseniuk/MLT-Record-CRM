@@ -42,3 +42,13 @@ export interface AuthTokens {
 export interface LoginResult extends AuthTokens {
   session: Session;
 }
+
+/** Пароль, созданный сервером. Показывается администратору один раз. */
+export interface GeneratedPassword {
+  password: string;
+}
+
+/** Ответ на создание пользователя. */
+export interface CreatedUser extends GeneratedPassword {
+  user: User;
+}
