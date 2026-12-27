@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project in one paragraph
 
-**MLT Облік** is an internal system for a repair service center. It reads repair orders from RO App (read-only) and tracks purchases, warehouse batches and allocations of materials to orders, so each repair gets a reliable cost price. It does not replace RO App and does not manage repairs. The client prototype is done on mock data; the NestJS server is still the starter.
+**MLT Облік** is an internal system for a repair service center. It reads repair orders from RO App (read-only) and tracks purchases, warehouse batches and allocations of materials to orders, so each repair gets a reliable cost price. It does not replace RO App and does not manage repairs. The client prototype is done on mock data. The NestJS server is in progress: auth, users and permissions work, the warehouse logic is not there yet.
 
 ## Read these first (`docs/`)
 
@@ -29,7 +29,7 @@ Docs are in Russian, the UI is Ukrainian. If a requirement is unclear, ask the d
 Two independent npm projects with no root `package.json` or workspace. Run `npm install` in each one.
 
 - `client/`: React 19 + Vite + TypeScript prototype ("stage 1" per `client/README.md`). There is no backend. All data lives in the browser's `localStorage`.
-- `server/`: NestJS 12 app. It is still the default starter (`AppController` returns "Hello World!"). The business logic has not been moved here yet. Target stack: NestJS, PostgreSQL, Prisma, REST, JWT.
+- `server/`: NestJS 12, PostgreSQL, Prisma 7, REST, JWT. Done: schema and migrations, auth, users, permissions, audit, counter, pure domain functions (`src/domain`). Not done: catalog, warehouse, purchases, allocations, reports, RO App sync. Current state is in `docs/06-server-status.md`. The client is not connected to it yet.
 - `docs/`: spec, plan and decisions (see above).
 
 ## Commands
@@ -46,8 +46,9 @@ Two independent npm projects with no root `package.json` or workspace. Run `npm 
 - `npm run start:dev`: `nest start --watch`
 - `npm run build` then `npm run start:prod`
 - `npm test`: unit tests (`**/*.spec.ts`)
-- Single unit test: `npx vitest run src/app.controller.spec.ts`, or `npx vitest run -t "<test name>"`
-- `npm run test:e2e`: runs `test/**/*.e2e-spec.ts` with `vitest.config.e2e.ts`
+- Single unit test: `npx vitest run src/auth/password.spec.ts`, or `npx vitest run -t "<test name>"`
+- `npm run test:e2e`: runs `test/**/*.e2e-spec.ts` with `vitest.config.e2e.ts`. Needs a running Postgres and `TEST_DATABASE_URL`
+- Prisma commands need `--config prisma7.config.ts`, e.g. `npx prisma migrate deploy --config prisma7.config.ts`
 - `npm run lint`: oxlint with type-aware rules, `src/` and `test/`
 - `npm run format`: Prettier
 
@@ -87,7 +88,9 @@ These rules are enforced in `api/mock/engine/`, so keep them when changing code 
 
 ## Language
 
-UI strings, comments inside `api/mock/engine/` (the business logic that will move to the server), and the client README are in Ukrainian. Identifiers, commits, and code comments everywhere else are in English. Keep this split.
+UI strings, comments inside `api/mock/engine/` (the business logic that will move to the server), and the client README are in Ukrainian. Identifiers, commits, and code comments everywhere else are in English, except `server/src/contract`, where comments are in Russian. Keep this split.
+
+Comment server code generously: what a class or method is for and why it is done this way.
 
 ## Server notes
 

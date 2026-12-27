@@ -103,7 +103,7 @@ docker-compose.yml  .env.example
 | Деньги | `Int` копейки | уже так в клиенте и движке, нет Decimal в арифметике. Суммы агрегатов в SQL приходят как `bigint`: переводи в `number` в маппере |
 | Количество | `Decimal(12,2)` + `roundQty` до 2 знаков на границе (решение разработчика: до сотых, было 3). Правка клиента: `roundQty` в engine, тесты, демо-данные | точность в БД, а чистые функции остаются на `number` |
 | ID | `String @default(uuid())` | контракт использует строки |
-| Токены | access JWT 8 ч + refresh-токен на 30 дней (решение разработчика). Refresh хранится в БД хешем, ротация при обновлении, отзыв при выходе и блокировке. Переезжает из S14 в S5 | вход не слетает месяц, а украденный токен можно отозвать |
+| Токены | access JWT 15 минут + refresh-токен на 30 дней (решение разработчика). Refresh хранится в БД хешем, ротация при обновлении, отзыв при выходе и блокировке. Переезжает из S14 в S5 | вход не слетает месяц, а украденный токен можно отозвать |
 | Хеш пароля | `bcryptjs` | чистый JS, без нативной сборки на Windows |
 | Пароль при создании пользователя | сервер сам генерирует пароль и один раз отдаёт его в ответе создания (клиент показывает админу). Пользователь меняет его сам: `POST /auth/change-password`. Флаг `mustChangePassword` у пользователя. Админ может сбросить пароль (новый сгенерированный). Правка клиента: диалог показывает пароль, форма смены пароля. Делает Claude | в контракте пароля нет, нечем входить; ручной ввод админом не нужен |
 | Права для справочников (в ТЗ их нет) | чтение: любой вошедший. Создание и правка категорий, поставщиков, товаров: `purchases.create` (мастер создаёт товар в закупке). Блокировка/деактивация: `inventory.manage` | минимально достаточно, подтверди |
@@ -121,7 +121,7 @@ docker-compose.yml  .env.example
 
 - [ ] **Step 1: Проверь, что стартер жив.** Из `server/`: `npm install`, `npm test`, `npm run test:e2e`, `npm run lint`. Ожидание: всё зелёное. Это же проверка, что Vitest корректно собирает декораторы и DI (если `Test.createTestingModule` падает на «can't resolve dependencies», пиши `@Inject(Token)` явно в конструкторах и скажи Claude).
 - [ ] **Step 2: Postgres.** В PATH `docker` не нашёлся (проверял в bash). Варианты: поставить Docker Desktop и `docker-compose.yml` с `postgres:16`, порт 5432, volume; либо локальный установщик PostgreSQL; либо бесплатная облачная БД (Neon/Supabase). Нужны **две** базы: `mlt` и `mlt_test` (e2e).
-- [ ] **Step 3: `.env.example`**: `DATABASE_URL`, `TEST_DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN=8h`, `PORT=3000`, `CORS_ORIGIN=http://localhost:5173`, `ROAPP_TOKEN=`, `ROAPP_WEBHOOK_SECRET=`. Скопируй в `.env`.
+- [ ] **Step 3: `.env.example`**: `DATABASE_URL`, `TEST_DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN=15m`, `PORT=3000`, `CORS_ORIGIN=http://localhost:5173`, `ROAPP_TOKEN=`, `ROAPP_WEBHOOK_SECRET=`. Скопируй в `.env`.
 - [ ] **Step 4: Держи под рукой клиент.** `cd client && npm run dev` и пройди по страницам, чтобы видеть, что именно должен отдавать сервер. Открой `client/src/api/contract/client.ts`: это твой список эндпоинтов.
 - [ ] **Commit:** `server: add docker compose and env example`
 
